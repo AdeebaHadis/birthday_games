@@ -41,10 +41,6 @@
             60% { transform: scale(1.05); }
             100% { transform: scale(1); opacity: 1; }
         }
-        @keyframes shimmer {
-            0% { background-position: -200% center; }
-            100% { background-position: 200% center; }
-        }
         .found-item {
             animation: slideIn 0.4s ease forwards;
         }
@@ -61,10 +57,15 @@
             transition: all 0.2s ease;
         }
 
-        /* Scrollbar styling */
         .found-scroll::-webkit-scrollbar { width: 4px; }
         .found-scroll::-webkit-scrollbar-track { background: #f5e6ea; border-radius: 4px; }
         .found-scroll::-webkit-scrollbar-thumb { background: #e8a0b0; border-radius: 4px; }
+        
+        @media (max-width: 768px) {
+            .main-layout {
+                grid-template-columns: 1fr !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -80,7 +81,7 @@
         );
 
         const TrophyIcon = () => (
-            <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+            <svg className="w-12 h-12 sm:w-14 sm:h-14 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
                 <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2z"/>
             </svg>
         );
@@ -107,23 +108,23 @@
         const MemoryMatch = () => {
             const cardData = [
                 { image: 'beads.jpeg', message: 'Beads', association: '✨ You turn tiny beads into something beautiful ' },
-                { image: 'cafe.jpeg', message: 'Café', association: '☕ A perfect day always starts (and ends) with a good café find and  a friend.' },
+                { image: 'cafe.jpeg', message: 'Café', association: '☕ A perfect day always starts (and ends) with a good café find and a friend.' },
                 { image: 'cat.jpeg', message: 'Cat', association: '🐱 Cats are her people — and honestly, every cat she meets already knows it.' },
                 { image: 'cleaning.jpeg', message: 'Cleaning', association: '🧹 The cleaning seems impossible without you and your help' },
                 { image: 'crochet.jpeg', message: 'Crochet', association: '🧶 Each stitch is pure patience and love — very you.' },
-                { image: 'cybersecurity.jpeg', message: 'Cybersecurity', association: '🔐 She chose cybersecurity because protecting people is just what she does — in life and now in code too.' },
+                { image: 'cybersecurity.jpeg', message: 'Cybersecurity', association: '🔐 She chose cybersecurity because protecting people is just what she does.' },
                 { image: 'dressup.jpeg', message: 'Dress Up', association: '👗 You never just get dressed — you put together a whole moment.' },
                 { image: 'garlic bread.jpeg', message: 'Garlic Bread', association: '🥖 Your love for garlic bread is a whole personality trait and we respect it.' },
                 { image: 'gathering.jpeg', message: 'Gathering', association: '🏡 Wherever you are, people gather — because you make everywhere feel like home.' },
-                { image: 'guest room.jpeg', message: 'Guest Room', association: '🛋️ She claimed it, cleaned it, and made it hers — the guest room will forever be a part Arshiya-s room' },
+                { image: 'guest room.jpeg', message: 'Guest Room', association: '🛋️ She claimed it, cleaned it, and made it hers.' },
                 { image: 'lantern.jpeg', message: 'Lantern', association: '🏮 You light up every room — sometimes literally, always figuratively.' },
                 { image: 'makeup.jpeg', message: 'Makeup', association: "💄The collection speaks for itself — she doesn't just wear makeup, she curates it." },
-                { image: 'noodles.jpeg', message: 'Noodles', association: '🍜 A warm bowl of noodles = your love language, and everyone around you knows it.' },
+                { image: 'noodles.jpeg', message: 'Noodles', association: '🍜 A warm bowl of noodles = your love language.' },
                 { image: 'packing.jpeg', message: 'Packing', association: '🧳 You pack for every scenario — and somehow fit it all in perfectly.' },
-                { image: 'painting.jpeg', message: 'Painting', association: '🎨 You see colour where others see blank walls. Your creativity is unmatched.' },
-                { image: 'red house.jpeg', message: 'Red House', association: '🫡 The first in the family to be the captain at school — a leader before anyone thought of.' },
-                { image: 'teddy.jpeg', message: 'Teddy', association: '🧸 Teddies, dolls, a whole little world she built — some collections are worth keeping forever.' },
-                { image: 'trifle.jpeg', message: 'Trifle', association: '🍮 You put love into every layer — in desserts and in everything else too.' },
+                { image: 'painting.jpeg', message: 'Painting', association: '🎨 You see colour where others see blank walls.' },
+                { image: 'red house.jpeg', message: 'Red House', association: '🫡 The first in the family to be the captain at school.' },
+                { image: 'teddy.jpeg', message: 'Teddy', association: '🧸 Teddies, dolls, a whole little world she built.' },
+                { image: 'trifle.jpeg', message: 'Trifle', association: '🍮 You put love into every layer.' },
             ];
 
             const GRID_OPTIONS = [
@@ -135,7 +136,7 @@
 
             const [cards, setCards] = useState([]);
             const [flippedCards, setFlippedCards] = useState([]);
-            const [matchedPairs, setMatchedPairs] = useState([]);  // array of {image, message}
+            const [matchedPairs, setMatchedPairs] = useState([]);
             const [moves, setMoves] = useState(0);
             const [timer, setTimer] = useState(0);
             const [isTimerMode, setIsTimerMode] = useState(false);
@@ -143,10 +144,10 @@
             const [gameWon, setGameWon] = useState(false);
             const [showSettings, setShowSettings] = useState(true);
             const [matchToast, setMatchToast] = useState(null);
-            const [gridSize, setGridSize] = useState('6x6');
+            const [gridSize, setGridSize] = useState('4x4');
             const foundEndRef = useRef(null);
 
-            const getGridConfig = () => GRID_OPTIONS.find(o => o.value === gridSize) || GRID_OPTIONS[3];
+            const getGridConfig = () => GRID_OPTIONS.find(o => o.value === gridSize) || GRID_OPTIONS[1];
 
             const initializeGame = () => {
                 const config = getGridConfig();
@@ -223,42 +224,42 @@
             const formatTime = (s) =>
                 `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
 
-            // ─── SETTINGS SCREEN ───────────────────────────────────────────
             if (showSettings) {
                 return (
                     <div style={{
                         minHeight: '100vh',
                         background: 'linear-gradient(135deg, #fdf4f5 0%, #fce7ec 50%, #f5e6f5 100%)',
                         display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        padding: '24px'
+                        padding: '16px'
                     }}>
                         <div style={{
                             background: '#fff',
                             borderRadius: '24px',
                             boxShadow: '0 20px 60px rgba(200,60,100,0.12)',
-                            padding: '48px',
+                            padding: window.innerWidth < 640 ? '32px 24px' : '48px',
                             maxWidth: '480px', width: '100%',
                             border: '1px solid #fce0e8'
                         }}>
-                            <div style={{ textAlign: 'center', marginBottom: '36px' }}>
+                            <div style={{ textAlign: 'center', marginBottom: '28px' }}>
                                 <div style={{ color: '#e05580', marginBottom: '8px' }}>
-                                    <HeartIcon size={36} />
+                                    <HeartIcon size={window.innerWidth < 640 ? 28 : 36} />
                                 </div>
                                 <h1 style={{
                                     fontFamily: 'Playfair Display, serif',
-                                    fontSize: '42px', fontWeight: '900',
+                                    fontSize: window.innerWidth < 640 ? '32px' : '42px',
+                                    fontWeight: '900',
                                     color: '#2a1a2e', margin: '0 0 8px',
                                     letterSpacing: '-1px'
                                 }}>Memory Match</h1>
-                                <p style={{ color: '#a07090', fontSize: '15px', margin: 0 }}>
+                                <p style={{ color: '#a07090', fontSize: window.innerWidth < 640 ? '13px' : '15px', margin: 0 }}>
                                     Match cards to discover special moments
                                 </p>
                             </div>
 
-                            <div style={{ marginBottom: '28px' }}>
+                            <div style={{ marginBottom: '24px' }}>
                                 <label style={{
                                     display: 'block', fontWeight: '600',
-                                    color: '#2a1a2e', marginBottom: '12px', fontSize: '14px',
+                                    color: '#2a1a2e', marginBottom: '12px', fontSize: '13px',
                                     textTransform: 'uppercase', letterSpacing: '0.5px'
                                 }}>Grid Size</label>
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
@@ -266,12 +267,14 @@
                                         <button key={opt.value}
                                             onClick={() => setGridSize(opt.value)}
                                             style={{
-                                                padding: '12px', borderRadius: '12px',
+                                                padding: window.innerWidth < 640 ? '10px' : '12px',
+                                                borderRadius: '12px',
                                                 border: gridSize === opt.value ? '2px solid #e05580' : '2px solid #f5e0e8',
                                                 background: gridSize === opt.value ? '#e05580' : '#fff',
                                                 color: gridSize === opt.value ? '#fff' : '#7a4060',
                                                 fontWeight: '600', cursor: 'pointer',
-                                                fontFamily: 'DM Sans, sans-serif', fontSize: '14px',
+                                                fontFamily: 'DM Sans, sans-serif',
+                                                fontSize: window.innerWidth < 640 ? '12px' : '14px',
                                                 transition: 'all 0.2s'
                                             }}>
                                             {opt.label} · {opt.pairs * 2} cards
@@ -280,10 +283,10 @@
                                 </div>
                             </div>
 
-                            <div style={{ marginBottom: '32px' }}>
+                            <div style={{ marginBottom: '28px' }}>
                                 <label style={{
                                     display: 'block', fontWeight: '600',
-                                    color: '#2a1a2e', marginBottom: '12px', fontSize: '14px',
+                                    color: '#2a1a2e', marginBottom: '12px', fontSize: '13px',
                                     textTransform: 'uppercase', letterSpacing: '0.5px'
                                 }}>Mode</label>
                                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
@@ -294,12 +297,14 @@
                                         <button key={String(m.value)}
                                             onClick={() => setIsTimerMode(m.value)}
                                             style={{
-                                                padding: '12px', borderRadius: '12px',
+                                                padding: window.innerWidth < 640 ? '10px' : '12px',
+                                                borderRadius: '12px',
                                                 border: isTimerMode === m.value ? '2px solid #e05580' : '2px solid #f5e0e8',
                                                 background: isTimerMode === m.value ? '#e05580' : '#fff',
                                                 color: isTimerMode === m.value ? '#fff' : '#7a4060',
                                                 fontWeight: '600', cursor: 'pointer',
-                                                fontFamily: 'DM Sans, sans-serif', fontSize: '14px',
+                                                fontFamily: 'DM Sans, sans-serif',
+                                                fontSize: window.innerWidth < 640 ? '12px' : '14px',
                                                 transition: 'all 0.2s'
                                             }}>
                                             {m.label}
@@ -312,9 +317,11 @@
                                 width: '100%',
                                 background: 'linear-gradient(135deg, #e05580, #c040a0)',
                                 color: '#fff', border: 'none',
-                                padding: '16px', borderRadius: '14px',
+                                padding: window.innerWidth < 640 ? '14px' : '16px',
+                                borderRadius: '14px',
                                 fontFamily: 'Playfair Display, serif',
-                                fontSize: '20px', fontWeight: '700',
+                                fontSize: window.innerWidth < 640 ? '18px' : '20px',
+                                fontWeight: '700',
                                 cursor: 'pointer', letterSpacing: '0.5px',
                                 boxShadow: '0 6px 20px rgba(224,85,128,0.35)',
                                 transition: 'all 0.2s'
@@ -323,15 +330,15 @@
                             </button>
 
                             <div style={{
-                                marginTop: '24px',
+                                marginTop: '20px',
                                 background: '#fdf4f5', borderRadius: '12px',
-                                padding: '16px', border: '1px solid #fce0e8'
+                                padding: '14px', border: '1px solid #fce0e8'
                             }}>
-                                <p style={{ margin: '0 0 8px', fontWeight: '600', color: '#2a1a2e', fontSize: '13px' }}>
+                                <p style={{ margin: '0 0 8px', fontWeight: '600', color: '#2a1a2e', fontSize: '12px' }}>
                                     How to play
                                 </p>
-                                {['Click any card to flip it', 'Find its matching pair', 'Each match reveals a found item!', 'Match all pairs to win 🏆'].map((t, i) => (
-                                    <p key={i} style={{ margin: '4px 0', color: '#7a5060', fontSize: '13px' }}>
+                                {['Click/tap any card to flip', 'Find its matching pair', 'Each match reveals info!', 'Match all pairs to win 🏆'].map((t, i) => (
+                                    <p key={i} style={{ margin: '4px 0', color: '#7a5060', fontSize: '12px' }}>
                                         {['🎴','🔍','💜','🏆'][i]} {t}
                                     </p>
                                 ))}
@@ -341,41 +348,42 @@
                 );
             }
 
-            // ─── GAME SCREEN ───────────────────────────────────────────────
             const config = getGridConfig();
             const totalPairs = config.pairs;
             const foundCount = matchedPairs.length;
+            const isMobile = window.innerWidth < 768;
 
             return (
                 <div style={{
                     minHeight: '100vh',
                     background: 'linear-gradient(135deg, #fdf4f5 0%, #fce7ec 60%, #f5e6f5 100%)',
-                    padding: '16px'
+                    padding: window.innerWidth < 640 ? '12px' : '16px'
                 }}>
-                    {/* Toast notification */}
                     {matchToast && (
                         <div className="match-toast" style={{
-                            position: 'fixed', top: '20px', left: '50%',
+                            position: 'fixed', top: '16px', left: '50%',
                             transform: 'translateX(-50%)',
                             background: 'linear-gradient(135deg, #e05580, #c040a0)',
-                            color: '#fff', padding: '16px 24px',
+                            color: '#fff',
+                            padding: window.innerWidth < 640 ? '12px 16px' : '16px 24px',
                             borderRadius: '18px', zIndex: 100,
                             boxShadow: '0 12px 40px rgba(200,60,120,0.45)',
-                            display: 'flex', alignItems: 'flex-start', gap: '12px',
-                            maxWidth: '420px', width: 'calc(100vw - 40px)'
+                            display: 'flex', alignItems: 'flex-start', gap: '10px',
+                            maxWidth: window.innerWidth < 640 ? 'calc(100vw - 32px)' : '420px',
+                            width: 'calc(100vw - 40px)'
                         }}>
                             <div style={{
                                 background: 'rgba(255,255,255,0.25)',
                                 borderRadius: '50%', padding: '6px',
                                 flexShrink: 0, marginTop: '2px'
                             }}>
-                                <CheckIcon size={14} />
+                                <CheckIcon size={12} />
                             </div>
                             <div>
-                                <div style={{ fontWeight: '700', fontSize: '15px', marginBottom: '4px' }}>
+                                <div style={{ fontWeight: '700', fontSize: window.innerWidth < 640 ? '13px' : '15px', marginBottom: '4px' }}>
                                     ✨ {matchToast.message}
                                 </div>
-                                <div style={{ fontSize: '13px', opacity: 0.92, lineHeight: '1.5', fontWeight: '400' }}>
+                                <div style={{ fontSize: window.innerWidth < 640 ? '11px' : '13px', opacity: 0.92, lineHeight: '1.5', fontWeight: '400' }}>
                                     {matchToast.association}
                                 </div>
                             </div>
@@ -383,37 +391,39 @@
                     )}
 
                     <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
-                        {/* Header */}
                         <div style={{
                             background: '#fff', borderRadius: '18px',
-                            padding: '14px 24px', marginBottom: '16px',
+                            padding: window.innerWidth < 640 ? '12px 16px' : '14px 24px',
+                            marginBottom: '12px',
                             boxShadow: '0 4px 20px rgba(200,60,100,0.08)',
                             display: 'flex', justifyContent: 'space-between',
-                            alignItems: 'center', flexWrap: 'wrap', gap: '12px',
+                            alignItems: 'center', flexWrap: 'wrap', gap: '10px',
                             border: '1px solid #fce0e8'
                         }}>
                             <h1 style={{
                                 fontFamily: 'Playfair Display, serif',
-                                fontSize: '26px', fontWeight: '900',
+                                fontSize: window.innerWidth < 640 ? '20px' : '26px',
+                                fontWeight: '900',
                                 color: '#2a1a2e', margin: 0,
-                                display: 'flex', alignItems: 'center', gap: '8px'
+                                display: 'flex', alignItems: 'center', gap: '6px'
                             }}>
-                                <span style={{ color: '#e05580' }}><HeartIcon size={22} /></span>
+                                <span style={{ color: '#e05580' }}><HeartIcon size={window.innerWidth < 640 ? 18 : 22} /></span>
                                 Memory Match
                             </h1>
-                            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                                 {[
                                     { label: 'Moves', value: moves, bg: '#fce7ec', color: '#c03060' },
                                     { label: 'Found', value: `${foundCount}/${totalPairs}`, bg: '#f0e8ff', color: '#8030b0' },
-                                    ...(isTimerMode ? [{ label: 'Time', value: formatTime(timer), bg: '#e8f4ff', color: '#3060c0', icon: <ClockIcon /> }] : [])
+                                    ...(isTimerMode ? [{ label: 'Time', value: formatTime(timer), bg: '#e8f4ff', color: '#3060c0', icon: <ClockIcon size={14} /> }] : [])
                                 ].map(stat => (
                                     <div key={stat.label} style={{
                                         background: stat.bg, borderRadius: '10px',
-                                        padding: '8px 16px', display: 'flex',
-                                        alignItems: 'center', gap: '6px'
+                                        padding: window.innerWidth < 640 ? '6px 12px' : '8px 16px',
+                                        display: 'flex',
+                                        alignItems: 'center', gap: '4px'
                                     }}>
                                         {stat.icon}
-                                        <span style={{ fontWeight: '700', color: stat.color, fontSize: '14px' }}>
+                                        <span style={{ fontWeight: '700', color: stat.color, fontSize: window.innerWidth < 640 ? '12px' : '14px' }}>
                                             {stat.label}: {stat.value}
                                         </span>
                                     </div>
@@ -421,18 +431,20 @@
                                 <button onClick={initializeGame} style={{
                                     background: '#fff3e8', border: '1px solid #f5d0b0',
                                     color: '#c06020', borderRadius: '10px',
-                                    padding: '8px 14px', cursor: 'pointer',
-                                    display: 'flex', alignItems: 'center', gap: '6px',
-                                    fontWeight: '600', fontSize: '13px',
+                                    padding: window.innerWidth < 640 ? '6px 12px' : '8px 14px',
+                                    cursor: 'pointer',
+                                    display: 'flex', alignItems: 'center', gap: '4px',
+                                    fontWeight: '600', fontSize: window.innerWidth < 640 ? '12px' : '13px',
                                     fontFamily: 'DM Sans, sans-serif'
                                 }}>
-                                    <RefreshIcon size={14}/> Shuffle
+                                    <RefreshIcon size={12}/> Shuffle
                                 </button>
                                 <button onClick={() => setShowSettings(true)} style={{
                                     background: '#f0e8ff', border: '1px solid #d0b0f0',
                                     color: '#8030b0', borderRadius: '10px',
-                                    padding: '8px 14px', cursor: 'pointer',
-                                    fontWeight: '600', fontSize: '13px',
+                                    padding: window.innerWidth < 640 ? '6px 12px' : '8px 14px',
+                                    cursor: 'pointer',
+                                    fontWeight: '600', fontSize: window.innerWidth < 640 ? '12px' : '13px',
                                     fontFamily: 'DM Sans, sans-serif'
                                 }}>
                                     Menu
@@ -440,25 +452,23 @@
                             </div>
                         </div>
 
-                        {/* Main layout: grid + found panel */}
-                        <div style={{
+                        <div className="main-layout" style={{
                             display: 'grid',
-                            gridTemplateColumns: '1fr 220px',
-                            gap: '16px',
+                            gridTemplateColumns: isMobile ? '1fr' : '1fr 220px',
+                            gap: '12px',
                             alignItems: 'start'
                         }}>
-                            {/* Card Grid */}
                             <div style={{
                                 background: '#fff',
                                 borderRadius: '18px',
-                                padding: '20px',
+                                padding: window.innerWidth < 640 ? '12px' : '20px',
                                 boxShadow: '0 4px 20px rgba(200,60,100,0.08)',
                                 border: '1px solid #fce0e8'
                             }}>
                                 <div style={{
                                     display: 'grid',
                                     gridTemplateColumns: `repeat(${config.cols}, 1fr)`,
-                                    gap: config.cols === 6 ? '8px' : '10px'
+                                    gap: window.innerWidth < 640 ? (config.cols === 6 ? '4px' : '6px') : (config.cols === 6 ? '8px' : '10px')
                                 }}>
                                     {cards.map(card => {
                                         const flipped = isCardFlipped(card);
@@ -475,7 +485,6 @@
                                                     className={`card-flip ${flipped ? 'flipped' : ''}`}
                                                     style={{ position: 'relative', width: '100%', height: '100%' }}
                                                 >
-                                                    {/* Front (hidden face) */}
                                                     <div className="card-face card-front" style={{
                                                         position: 'absolute', inset: 0,
                                                         background: 'linear-gradient(135deg, #e05580, #c040a0)',
@@ -484,9 +493,8 @@
                                                         boxShadow: '0 4px 12px rgba(200,60,100,0.2)',
                                                         color: 'rgba(255,255,255,0.6)'
                                                     }}>
-                                                        <HeartIcon size={config.cols === 6 ? 20 : 28} />
+                                                        <HeartIcon size={window.innerWidth < 640 ? (config.cols === 6 ? 16 : 20) : (config.cols === 6 ? 20 : 28)} />
                                                     </div>
-                                                    {/* Back (image face) */}
                                                     <div className="card-face card-back" style={{
                                                         position: 'absolute', inset: 0,
                                                         borderRadius: '10px', overflow: 'hidden',
@@ -499,8 +507,7 @@
                                                             alt={card.message}
                                                             style={{
                                                                 width: '100%', height: '100%',
-                                                                objectFit: 'cover',
-                                                                filter: card.isMatched ? 'none' : 'none'
+                                                                objectFit: 'cover'
                                                             }}
                                                         />
                                                         {card.isMatched && (
@@ -526,116 +533,116 @@
                                 </div>
                             </div>
 
-                            {/* Found Panel */}
-                            <div style={{
-                                background: '#fff',
-                                borderRadius: '18px',
-                                padding: '16px',
-                                boxShadow: '0 4px 20px rgba(200,60,100,0.08)',
-                                border: '1px solid #fce0e8',
-                                position: 'sticky', top: '16px'
-                            }}>
+                            {!isMobile && (
                                 <div style={{
-                                    display: 'flex', alignItems: 'center',
-                                    justifyContent: 'space-between', marginBottom: '12px'
-                                }}>
-                                    <h2 style={{
-                                        fontFamily: 'Playfair Display, serif',
-                                        fontSize: '16px', fontWeight: '700',
-                                        color: '#2a1a2e', margin: 0
-                                    }}>Found</h2>
-                                    <span style={{
-                                        background: '#fce7ec', color: '#c03060',
-                                        borderRadius: '20px', padding: '2px 10px',
-                                        fontSize: '12px', fontWeight: '700'
-                                    }}>{foundCount}/{totalPairs}</span>
-                                </div>
-
-                                {/* Progress bar */}
-                                <div style={{
-                                    height: '5px', background: '#fce0e8',
-                                    borderRadius: '3px', marginBottom: '14px', overflow: 'hidden'
+                                    background: '#fff',
+                                    borderRadius: '18px',
+                                    padding: '16px',
+                                    boxShadow: '0 4px 20px rgba(200,60,100,0.08)',
+                                    border: '1px solid #fce0e8',
+                                    position: 'sticky', top: '16px'
                                 }}>
                                     <div style={{
-                                        height: '100%',
-                                        width: `${(foundCount / totalPairs) * 100}%`,
-                                        background: 'linear-gradient(90deg, #e05580, #c040a0)',
-                                        borderRadius: '3px',
-                                        transition: 'width 0.5s ease'
-                                    }} />
-                                </div>
+                                        display: 'flex', alignItems: 'center',
+                                        justifyContent: 'space-between', marginBottom: '12px'
+                                    }}>
+                                        <h2 style={{
+                                            fontFamily: 'Playfair Display, serif',
+                                            fontSize: '16px', fontWeight: '700',
+                                            color: '#2a1a2e', margin: 0
+                                        }}>Found</h2>
+                                        <span style={{
+                                            background: '#fce7ec', color: '#c03060',
+                                            borderRadius: '20px', padding: '2px 10px',
+                                            fontSize: '12px', fontWeight: '700'
+                                        }}>{foundCount}/{totalPairs}</span>
+                                    </div>
 
-                                <div className="found-scroll" style={{
-                                    maxHeight: 'calc(100vh - 200px)',
-                                    overflowY: 'auto',
-                                    display: 'flex', flexDirection: 'column', gap: '8px'
-                                }}>
-                                    {foundCount === 0 && (
+                                    <div style={{
+                                        height: '5px', background: '#fce0e8',
+                                        borderRadius: '3px', marginBottom: '14px', overflow: 'hidden'
+                                    }}>
                                         <div style={{
-                                            textAlign: 'center', padding: '24px 8px',
-                                            color: '#c0a0b0', fontSize: '13px'
-                                        }}>
-                                            <div style={{ fontSize: '28px', marginBottom: '6px' }}>🎴</div>
-                                            Find your first match!
-                                        </div>
-                                    )}
-                                    {matchedPairs.map((pair, i) => (
-                                        <div key={i} className="found-item" style={{
-                                            display: 'flex', alignItems: 'center', gap: '10px',
-                                            background: '#fdf4f5', borderRadius: '10px',
-                                            padding: '8px', border: '1px solid #fce0e8'
-                                        }}>
+                                            height: '100%',
+                                            width: `${(foundCount / totalPairs) * 100}%`,
+                                            background: 'linear-gradient(90deg, #e05580, #c040a0)',
+                                            borderRadius: '3px',
+                                            transition: 'width 0.5s ease'
+                                        }} />
+                                    </div>
+
+                                    <div className="found-scroll" style={{
+                                        maxHeight: 'calc(100vh - 200px)',
+                                        overflowY: 'auto',
+                                        display: 'flex', flexDirection: 'column', gap: '8px'
+                                    }}>
+                                        {foundCount === 0 && (
                                             <div style={{
-                                                width: '44px', height: '44px',
-                                                borderRadius: '8px', overflow: 'hidden', flexShrink: 0,
-                                                boxShadow: '0 2px 8px rgba(200,60,100,0.15)'
+                                                textAlign: 'center', padding: '24px 8px',
+                                                color: '#c0a0b0', fontSize: '13px'
                                             }}>
-                                                <img
-                                                    src={pair.image}
-                                                    alt={pair.message}
-                                                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                                                />
+                                                <div style={{ fontSize: '28px', marginBottom: '6px' }}>🎴</div>
+                                                Find your first match!
                                             </div>
-                                            <div>
+                                        )}
+                                        {matchedPairs.map((pair, i) => (
+                                            <div key={i} className="found-item" style={{
+                                                display: 'flex', alignItems: 'center', gap: '10px',
+                                                background: '#fdf4f5', borderRadius: '10px',
+                                                padding: '8px', border: '1px solid #fce0e8'
+                                            }}>
                                                 <div style={{
-                                                    fontWeight: '600', color: '#2a1a2e',
-                                                    fontSize: '13px', lineHeight: '1.2'
-                                                }}>{pair.message}</div>
-                                                <div style={{
-                                                    fontSize: '10px', color: '#c080a0',
-                                                    marginTop: '2px', display: 'flex',
-                                                    alignItems: 'center', gap: '3px'
+                                                    width: '44px', height: '44px',
+                                                    borderRadius: '8px', overflow: 'hidden', flexShrink: 0,
+                                                    boxShadow: '0 2px 8px rgba(200,60,100,0.15)'
                                                 }}>
-                                                    <CheckIcon size={10} /> #{i + 1}
+                                                    <img
+                                                        src={pair.image}
+                                                        alt={pair.message}
+                                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                                    />
                                                 </div>
-                                                <div style={{
-                                                    fontSize: '11px', color: '#906070',
-                                                    marginTop: '4px', lineHeight: '1.4',
-                                                    fontStyle: 'italic'
-                                                }}>
-                                                    {pair.association}
+                                                <div>
+                                                    <div style={{
+                                                        fontWeight: '600', color: '#2a1a2e',
+                                                        fontSize: '13px', lineHeight: '1.2'
+                                                    }}>{pair.message}</div>
+                                                    <div style={{
+                                                        fontSize: '10px', color: '#c080a0',
+                                                        marginTop: '2px', display: 'flex',
+                                                        alignItems: 'center', gap: '3px'
+                                                    }}>
+                                                        <CheckIcon size={10} /> #{i + 1}
+                                                    </div>
+                                                    <div style={{
+                                                        fontSize: '11px', color: '#906070',
+                                                        marginTop: '4px', lineHeight: '1.4',
+                                                        fontStyle: 'italic'
+                                                    }}>
+                                                        {pair.association}
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    ))}
-                                    <div ref={foundEndRef} />
+                                        ))}
+                                        <div ref={foundEndRef} />
+                                    </div>
                                 </div>
-                            </div>
+                            )}
                         </div>
                     </div>
 
-                    {/* Win Modal */}
                     {gameWon && (
                         <div style={{
                             position: 'fixed', inset: 0,
                             background: 'rgba(42,26,46,0.6)',
                             backdropFilter: 'blur(6px)',
                             display: 'flex', alignItems: 'center',
-                            justifyContent: 'center', padding: '24px', zIndex: 200
+                            justifyContent: 'center', padding: '20px', zIndex: 200
                         }}>
                             <div className="win-card" style={{
                                 background: '#fff', borderRadius: '24px',
-                                padding: '40px', maxWidth: '420px', width: '100%',
+                                padding: window.innerWidth < 640 ? '32px 24px' : '40px',
+                                maxWidth: '420px', width: '100%',
                                 textAlign: 'center',
                                 boxShadow: '0 30px 80px rgba(200,60,100,0.25)'
                             }}>
@@ -644,45 +651,50 @@
                                 </div>
                                 <h2 style={{
                                     fontFamily: 'Playfair Display, serif',
-                                    fontSize: '36px', fontWeight: '900',
+                                    fontSize: window.innerWidth < 640 ? '28px' : '36px',
+                                    fontWeight: '900',
                                     color: '#2a1a2e', margin: '0 0 6px'
                                 }}>Amazing! 🎉</h2>
-                                <p style={{ color: '#7a4060', margin: '0 0 24px', fontSize: '16px' }}>
+                                <p style={{ color: '#7a4060', margin: '0 0 20px', fontSize: window.innerWidth < 640 ? '14px' : '16px' }}>
                                     You found all {totalPairs} pairs!
                                 </p>
                                 <div style={{
                                     background: '#fdf4f5', borderRadius: '14px',
-                                    padding: '16px', marginBottom: '24px',
+                                    padding: '14px', marginBottom: '20px',
                                     border: '1px solid #fce0e8',
-                                    display: 'flex', justifyContent: 'center', gap: '32px'
+                                    display: 'flex', justifyContent: 'center', gap: '24px'
                                 }}>
                                     <div>
-                                        <div style={{ fontSize: '28px', fontWeight: '900', color: '#e05580', fontFamily: 'Playfair Display, serif' }}>{moves}</div>
-                                        <div style={{ fontSize: '12px', color: '#a07090', fontWeight: '600' }}>Moves</div>
+                                        <div style={{ fontSize: '24px', fontWeight: '900', color: '#e05580', fontFamily: 'Playfair Display, serif' }}>{moves}</div>
+                                        <div style={{ fontSize: '11px', color: '#a07090', fontWeight: '600' }}>Moves</div>
                                     </div>
                                     {isTimerMode && (
                                         <div>
-                                            <div style={{ fontSize: '28px', fontWeight: '900', color: '#e05580', fontFamily: 'Playfair Display, serif' }}>{formatTime(timer)}</div>
-                                            <div style={{ fontSize: '12px', color: '#a07090', fontWeight: '600' }}>Time</div>
+                                            <div style={{ fontSize: '24px', fontWeight: '900', color: '#e05580', fontFamily: 'Playfair Display, serif' }}>{formatTime(timer)}</div>
+                                            <div style={{ fontSize: '11px', color: '#a07090', fontWeight: '600' }}>Time</div>
                                         </div>
                                     )}
                                 </div>
-                                <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+                                <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
                                     <button onClick={startGame} style={{
                                         background: 'linear-gradient(135deg, #e05580, #c040a0)',
                                         color: '#fff', border: 'none',
-                                        padding: '14px 28px', borderRadius: '12px',
+                                        padding: window.innerWidth < 640 ? '12px 24px' : '14px 28px',
+                                        borderRadius: '12px',
                                         fontFamily: 'Playfair Display, serif',
-                                        fontSize: '17px', fontWeight: '700',
+                                        fontSize: window.innerWidth < 640 ? '15px' : '17px',
+                                        fontWeight: '700',
                                         cursor: 'pointer',
                                         boxShadow: '0 6px 20px rgba(224,85,128,0.35)'
                                     }}>Play Again</button>
                                     <button onClick={() => setShowSettings(true)} style={{
                                         background: '#f5e8f5',
                                         color: '#8030b0', border: '1px solid #e0c0f0',
-                                        padding: '14px 24px', borderRadius: '12px',
+                                        padding: window.innerWidth < 640 ? '12px 20px' : '14px 24px',
+                                        borderRadius: '12px',
                                         fontFamily: 'DM Sans, sans-serif',
-                                        fontSize: '15px', fontWeight: '600',
+                                        fontSize: window.innerWidth < 640 ? '14px' : '15px',
+                                        fontWeight: '600',
                                         cursor: 'pointer'
                                     }}>Menu</button>
                                 </div>
