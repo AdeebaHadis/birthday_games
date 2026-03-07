@@ -3,22 +3,67 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arshiya's Pac-Man Adventure</title>
+    <title>Arshiya's Memory Match Game</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
     <style>
+        *, *::before, *::after { box-sizing: border-box; }
         body {
             margin: 0;
             padding: 0;
-            font-family: system-ui, -apple-system, sans-serif;
+            font-family: 'DM Sans', sans-serif;
+            background: #fdf4f5;
         }
-        @media (max-width: 640px) {
-            .maze-cell {
-                width: 1.25rem !important;
-                height: 1.25rem !important;
-                font-size: 0.65rem !important;
+
+        .card-flip {
+            transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .card-flip.flipped {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .card-back {
+            transform: rotateY(180deg);
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            60% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .found-item {
+            animation: slideIn 0.4s ease forwards;
+        }
+        .match-toast {
+            animation: popIn 0.4s ease forwards;
+        }
+        .win-card {
+            animation: popIn 0.5s ease forwards;
+        }
+
+        .grid-card:hover .card-front {
+            box-shadow: 0 8px 30px rgba(220, 80, 120, 0.35);
+            transform: translateY(-2px);
+            transition: all 0.2s ease;
+        }
+
+        .found-scroll::-webkit-scrollbar { width: 4px; }
+        .found-scroll::-webkit-scrollbar-track { background: #f5e6ea; border-radius: 4px; }
+        .found-scroll::-webkit-scrollbar-thumb { background: #e8a0b0; border-radius: 4px; }
+        
+        @media (max-width: 768px) {
+            .main-layout {
+                grid-template-columns: 1fr !important;
             }
         }
     </style>
@@ -27,639 +72,640 @@
     <div id="root"></div>
 
     <script type="text/babel">
-        const { useState, useEffect, useCallback, useRef } = React;
+        const { useState, useEffect, useRef } = React;
 
-        const HeartIcon = () => (
-            <svg className="w-4 h-4 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+        const HeartIcon = ({ size = 24 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
             </svg>
         );
 
         const TrophyIcon = () => (
-            <svg className="w-12 h-12 sm:w-16 sm:h-16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2z"></path>
+            <svg className="w-12 h-12 sm:w-14 sm:h-14 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2z"/>
             </svg>
         );
 
-        const ClockIcon = () => (
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <polyline points="12 6 12 12 16 14"></polyline>
+        const ClockIcon = ({ size = 18 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
             </svg>
         );
 
-        const StarIcon = () => (
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+        const RefreshIcon = ({ size = 18 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
             </svg>
         );
 
-        const RefreshIcon = () => (
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"></path>
+        const CheckIcon = ({ size = 14 }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                <polyline points="20 6 9 17 4 12"/>
             </svg>
         );
 
-        const SettingsIcon = () => (
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M12 1v6m0 6v6M5.64 5.64l4.24 4.24m4.24 4.24l4.24 4.24M1 12h6m6 0h6M5.64 18.36l4.24-4.24m4.24-4.24l4.24-4.24"></path>
-            </svg>
-        );
+        const MemoryMatch = () => {
+            const cardData = [
+                { image: 'beads.jpeg', message: 'Beads', association: '✨ You turn tiny beads into something beautiful ' },
+                { image: 'cafe.jpeg', message: 'Café', association: '☕ A perfect day always starts (and ends) with a good café find and a friend.' },
+                { image: 'cat.jpeg', message: 'Cat', association: '🐱 Cats are her people — and honestly, every cat she meets already knows it.' },
+                { image: 'cleaning.jpeg', message: 'Cleaning', association: '🧹 The cleaning seems impossible without you and your help' },
+                { image: 'crochet.jpeg', message: 'Crochet', association: '🧶 Each stitch is pure patience and love — very you.' },
+                { image: 'cybersecurity.jpeg', message: 'Cybersecurity', association: '🔐 She chose cybersecurity because protecting people is just what she does.' },
+                { image: 'dressup.jpeg', message: 'Dress Up', association: '👗 You never just get dressed — you put together a whole moment.' },
+                { image: 'garlic bread.jpeg', message: 'Garlic Bread', association: '🥖 Your love for garlic bread is a whole personality trait and we respect it.' },
+                { image: 'gathering.jpeg', message: 'Gathering', association: '🏡 Wherever you are, people gather — because you make everywhere feel like home.' },
+                { image: 'guest room.jpeg', message: 'Guest Room', association: '🛋️ She claimed it, cleaned it, and made it hers.' },
+                { image: 'lantern.jpeg', message: 'Lantern', association: '🏮 You light up every room — sometimes literally, always figuratively.' },
+                { image: 'makeup.jpeg', message: 'Makeup', association: "💄The collection speaks for itself — she doesn't just wear makeup, she curates it." },
+                { image: 'noodles.jpeg', message: 'Noodles', association: '🍜 A warm bowl of noodles = your love language.' },
+                { image: 'packing.jpeg', message: 'Packing', association: '🧳 You pack for every scenario — and somehow fit it all in perfectly.' },
+                { image: 'painting.jpeg', message: 'Painting', association: '🎨 You see colour where others see blank walls.' },
+                { image: 'red house.jpeg', message: 'Red House', association: '🫡 The first in the family to be the captain at school.' },
+                { image: 'teddy.jpeg', message: 'Teddy', association: '🧸 Teddies, dolls, a whole little world she built.' },
+                { image: 'trifle.jpeg', message: 'Trifle', association: '🍮 You put love into every layer.' },
+            ];
 
-        const ZapIcon = () => (
-            <svg className="w-4 h-4 sm:w-5 sm:h-5 inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
-        );
+            const GRID_OPTIONS = [
+                { label: '3×4', value: '3x4', pairs: 6, cols: 3 },
+                { label: '4×4', value: '4x4', pairs: 8, cols: 4 },
+                { label: '4×5', value: '4x5', pairs: 10, cols: 4 },
+                { label: '6×6', value: '6x6', pairs: 18, cols: 6 },
+            ];
 
-        const PacManGame = () => {
-            const [mazeSize, setMazeSize] = useState(15);
-            const [maze, setMaze] = useState([]);
-            const [playerPos, setPlayerPos] = useState({ x: 1, y: 1 });
-            const [ghosts, setGhosts] = useState([]);
-            const [collectibles, setCollectibles] = useState([]);
-            const [collectedItems, setCollectedItems] = useState([]);
-            const [powerUps, setPowerUps] = useState([]);
-            const [activePowerUps, setActivePowerUps] = useState([]);
-            const [isPoweredUp, setIsPoweredUp] = useState(false);
-            const [gameWon, setGameWon] = useState(false);
-            const [gameOver, setGameOver] = useState(false);
+            const [cards, setCards] = useState([]);
+            const [flippedCards, setFlippedCards] = useState([]);
+            const [matchedPairs, setMatchedPairs] = useState([]);
+            const [moves, setMoves] = useState(0);
             const [timer, setTimer] = useState(0);
-            const [score, setScore] = useState(0);
             const [isTimerMode, setIsTimerMode] = useState(false);
-            const [showSettings, setShowSettings] = useState(true);
             const [gameStarted, setGameStarted] = useState(false);
-            const [difficulty, setDifficulty] = useState('medium');
-            const [lives, setLives] = useState(3);
+            const [gameWon, setGameWon] = useState(false);
+            const [showSettings, setShowSettings] = useState(true);
+            const [matchToast, setMatchToast] = useState(null);
+            const [gridSize, setGridSize] = useState('4x4');
+            const foundEndRef = useRef(null);
 
-            const letters = ['A', 'R', 'S', 'H', 'I', 'Y', 'A'];
-            const gameLoopRef = useRef(null);
-            const powerUpTimerRef = useRef(null);
+            const getGridConfig = () => GRID_OPTIONS.find(o => o.value === gridSize) || GRID_OPTIONS[1];
 
-            const generateMaze = useCallback((size) => {
-                const newMaze = Array(size).fill(null).map(() => Array(size).fill(1));
-                
-                const carve = (x, y) => {
-                    newMaze[y][x] = 0;
-                    const directions = [
-                        [0, -2], [2, 0], [0, 2], [-2, 0]
-                    ].sort(() => Math.random() - 0.5);
-
-                    for (const [dx, dy] of directions) {
-                        const nx = x + dx;
-                        const ny = y + dy;
-                        
-                        if (nx > 0 && nx < size - 1 && ny > 0 && ny < size - 1 && newMaze[ny][nx] === 1) {
-                            newMaze[y + dy / 2][x + dx / 2] = 0;
-                            carve(nx, ny);
-                        }
-                    }
-                };
-
-                carve(1, 1);
-                
-                const extraPaths = Math.floor(size * 1.5);
-                for (let i = 0; i < extraPaths; i++) {
-                    const x = Math.floor(Math.random() * (size - 2)) + 1;
-                    const y = Math.floor(Math.random() * (size - 2)) + 1;
-                    
-                    if (newMaze[y][x] === 1) {
-                        let adjacentPaths = 0;
-                        if (x > 0 && newMaze[y][x - 1] === 0) adjacentPaths++;
-                        if (x < size - 1 && newMaze[y][x + 1] === 0) adjacentPaths++;
-                        if (y > 0 && newMaze[y - 1][x] === 0) adjacentPaths++;
-                        if (y < size - 1 && newMaze[y + 1][x] === 0) adjacentPaths++;
-                        
-                        if (adjacentPaths >= 2) {
-                            newMaze[y][x] = 0;
-                        }
-                    }
-                }
-
-                const items = [];
-                for (let i = 0; i < letters.length; i++) {
-                    let placed = false;
-                    let attempts = 0;
-                    while (!placed && attempts < 100) {
-                        const rx = Math.floor(Math.random() * (size - 2)) + 1;
-                        const ry = Math.floor(Math.random() * (size - 2)) + 1;
-                        if (newMaze[ry][rx] === 0 && (rx !== 1 || ry !== 1)) {
-                            const notTooClose = items.every(item => 
-                                Math.abs(item.x - rx) + Math.abs(item.y - ry) > 3
-                            );
-                            if (notTooClose) {
-                                items.push({ x: rx, y: ry, letter: letters[i], id: i });
-                                placed = true;
-                            }
-                        }
-                        attempts++;
-                    }
-                }
-                
-                const powers = [];
-                const numPowerUps = difficulty === 'easy' ? 4 : difficulty === 'medium' ? 3 : 2;
-                for (let i = 0; i < numPowerUps; i++) {
-                    let placed = false;
-                    let attempts = 0;
-                    while (!placed && attempts < 100) {
-                        const rx = Math.floor(Math.random() * (size - 2)) + 1;
-                        const ry = Math.floor(Math.random() * (size - 2)) + 1;
-                        if (newMaze[ry][rx] === 0 && (rx !== 1 || ry !== 1)) {
-                            const notTooClose = [...items, ...powers].every(item => 
-                                Math.abs(item.x - rx) + Math.abs(item.y - ry) > 4
-                            );
-                            if (notTooClose) {
-                                powers.push({ x: rx, y: ry, id: i });
-                                placed = true;
-                            }
-                        }
-                        attempts++;
-                    }
-                }
-
-                const numGhosts = difficulty === 'easy' ? 2 : difficulty === 'medium' ? 3 : 4;
-                const newGhosts = [];
-                
-                for (let i = 0; i < numGhosts; i++) {
-                    let placed = false;
-                    let attempts = 0;
-                    while (!placed && attempts < 100) {
-                        const rx = Math.floor(Math.random() * (size - 2)) + 1;
-                        const ry = Math.floor(Math.random() * (size - 2)) + 1;
-                        const distFromPlayer = Math.abs(rx - 1) + Math.abs(ry - 1);
-                        if (newMaze[ry][rx] === 0 && distFromPlayer > 5) {
-                            newGhosts.push({ x: rx, y: ry, id: i });
-                            placed = true;
-                        }
-                        attempts++;
-                    }
-                }
-                
-                setCollectibles(items);
-                setPowerUps(powers);
-                setGhosts(newGhosts);
-                setMaze(newMaze);
-                setPlayerPos({ x: 1, y: 1 });
-                setCollectedItems([]);
-                setActivePowerUps([]);
+            const initializeGame = () => {
+                const config = getGridConfig();
+                const source = cardData.slice(0, config.pairs);
+                const shuffled = [...source, ...source]
+                    .map((card, i) => ({ ...card, id: i, isMatched: false }))
+                    .sort(() => Math.random() - 0.5);
+                setCards(shuffled);
+                setFlippedCards([]);
+                setMatchedPairs([]);
+                setMoves(0);
+                setTimer(0);
                 setGameWon(false);
-                setGameOver(false);
-                setIsPoweredUp(false);
-            }, [difficulty]);
+                setMatchToast(null);
+            };
 
             const startGame = () => {
-                let size;
-                if (difficulty === 'easy') size = 11;
-                else if (difficulty === 'medium') size = 15;
-                else size = 19;
-                
-                setMazeSize(size);
-                setLives(3);
-                setScore(0);
-                generateMaze(size);
+                initializeGame();
                 setGameStarted(true);
                 setShowSettings(false);
-                setTimer(0);
             };
 
             useEffect(() => {
                 let interval;
-                if (gameStarted && !gameWon && !gameOver && isTimerMode) {
-                    interval = setInterval(() => {
-                        setTimer(prev => prev + 1);
-                    }, 1000);
+                if (gameStarted && !gameWon && isTimerMode) {
+                    interval = setInterval(() => setTimer(p => p + 1), 1000);
                 }
                 return () => clearInterval(interval);
-            }, [gameStarted, gameWon, gameOver, isTimerMode]);
-
-            const moveGhosts = useCallback(() => {
-                if (gameOver || gameWon || !gameStarted) return;
-
-                setGhosts(prevGhosts => 
-                    prevGhosts.map(ghost => {
-                        const possibleMoves = [
-                            { x: ghost.x, y: ghost.y - 1 },
-                            { x: ghost.x, y: ghost.y + 1 },
-                            { x: ghost.x - 1, y: ghost.y },
-                            { x: ghost.x + 1, y: ghost.y }
-                        ].filter(pos => 
-                            pos.x >= 0 && pos.x < mazeSize && 
-                            pos.y >= 0 && pos.y < mazeSize && 
-                            maze[pos.y]?.[pos.x] === 0
-                        );
-
-                        if (possibleMoves.length === 0) return ghost;
-
-                        if (isPoweredUp) {
-                            const farthest = possibleMoves.reduce((best, pos) => {
-                                const dist = Math.abs(pos.x - playerPos.x) + Math.abs(pos.y - playerPos.y);
-                                const bestDist = Math.abs(best.x - playerPos.x) + Math.abs(best.y - playerPos.y);
-                                return dist > bestDist ? pos : best;
-                            });
-                            return { ...ghost, x: farthest.x, y: farthest.y };
-                        } else {
-                            const closest = possibleMoves.reduce((best, pos) => {
-                                const dist = Math.abs(pos.x - playerPos.x) + Math.abs(pos.y - playerPos.y);
-                                const bestDist = Math.abs(best.x - playerPos.x) + Math.abs(best.y - playerPos.y);
-                                return dist < bestDist ? pos : best;
-                            });
-                            return { ...ghost, x: closest.x, y: closest.y };
-                        }
-                    })
-                );
-            }, [gameOver, gameWon, gameStarted, maze, mazeSize, playerPos, isPoweredUp]);
+            }, [gameStarted, gameWon, isTimerMode]);
 
             useEffect(() => {
-                if (gameStarted && !gameOver && !gameWon) {
-                    const speed = difficulty === 'easy' ? 500 : difficulty === 'medium' ? 400 : 300;
-                    gameLoopRef.current = setInterval(moveGhosts, speed);
+                if (foundEndRef.current) {
+                    foundEndRef.current.scrollIntoView({ behavior: 'smooth' });
                 }
-                return () => {
-                    if (gameLoopRef.current) clearInterval(gameLoopRef.current);
-                };
-            }, [gameStarted, gameOver, gameWon, moveGhosts, difficulty]);
+            }, [matchedPairs.length]);
 
-            useEffect(() => {
-                if (!gameStarted || gameOver || gameWon) return;
+            const handleCardClick = (clickedCard) => {
+                if (
+                    flippedCards.length === 2 ||
+                    clickedCard.isMatched ||
+                    flippedCards.find(c => c.id === clickedCard.id)
+                ) return;
 
-                const collision = ghosts.some(ghost => 
-                    ghost.x === playerPos.x && ghost.y === playerPos.y
-                );
+                const newFlipped = [...flippedCards, clickedCard];
+                setFlippedCards(newFlipped);
 
-                if (collision) {
-                    if (isPoweredUp) {
-                        setScore(prev => prev + 200);
-                        setGhosts(prev => prev.filter(g => g.x !== playerPos.x || g.y !== playerPos.y));
+                if (newFlipped.length === 2) {
+                    setMoves(p => p + 1);
+                    const isMatch = newFlipped[0].image === newFlipped[1].image;
+
+                    if (isMatch) {
+                        const matchedItem = { image: newFlipped[0].image, message: newFlipped[0].message, association: newFlipped[0].association };
+                        const newMatched = [...matchedPairs, matchedItem];
+                        setMatchedPairs(newMatched);
+                        setMatchToast(matchedItem);
+                        setCards(prev => prev.map(c =>
+                            c.id === newFlipped[0].id || c.id === newFlipped[1].id
+                                ? { ...c, isMatched: true } : c
+                        ));
+                        setTimeout(() => setFlippedCards([]), 500);
+                        setTimeout(() => setMatchToast(null), 2500);
+                        if (newMatched.length === getGridConfig().pairs) {
+                            setTimeout(() => setGameWon(true), 1000);
+                        }
                     } else {
-                        setLives(prev => {
-                            const newLives = prev - 1;
-                            if (newLives <= 0) {
-                                setGameOver(true);
-                            } else {
-                                setPlayerPos({ x: 1, y: 1 });
-                            }
-                            return newLives;
-                        });
+                        setTimeout(() => setFlippedCards([]), 1000);
                     }
-                }
-            }, [playerPos, ghosts, isPoweredUp, gameStarted, gameOver, gameWon]);
-
-            const movePlayer = useCallback((dx, dy) => {
-                if (gameWon || gameOver || !gameStarted) return;
-
-                const newX = playerPos.x + dx;
-                const newY = playerPos.y + dy;
-
-                if (newX >= 0 && newX < mazeSize && newY >= 0 && newY < mazeSize && maze[newY]?.[newX] === 0) {
-                    setPlayerPos({ x: newX, y: newY });
-
-                    const collected = collectibles.find(c => c.x === newX && c.y === newY && !collectedItems.includes(c.id));
-                    if (collected) {
-                        setCollectedItems(prev => [...prev, collected.id]);
-                        setScore(prev => prev + 100);
-                        
-                        if (collectedItems.length + 1 === letters.length) {
-                            setGameWon(true);
-                        }
-                    }
-
-                    const powerUp = powerUps.find(p => p.x === newX && p.y === newY && !activePowerUps.includes(p.id));
-                    if (powerUp) {
-                        setActivePowerUps(prev => [...prev, powerUp.id]);
-                        setIsPoweredUp(true);
-                        setScore(prev => prev + 50);
-                        
-                        if (powerUpTimerRef.current) clearTimeout(powerUpTimerRef.current);
-                        
-                        powerUpTimerRef.current = setTimeout(() => {
-                            setIsPoweredUp(false);
-                        }, 8000);
-                    }
-                }
-            }, [playerPos, maze, mazeSize, collectibles, collectedItems, powerUps, activePowerUps, gameWon, gameOver, gameStarted, letters.length]);
-
-            useEffect(() => {
-                const handleKeyPress = (e) => {
-                    if (e.key === 'ArrowUp') movePlayer(0, -1);
-                    else if (e.key === 'ArrowDown') movePlayer(0, 1);
-                    else if (e.key === 'ArrowLeft') movePlayer(-1, 0);
-                    else if (e.key === 'ArrowRight') movePlayer(1, 0);
-                };
-
-                window.addEventListener('keydown', handleKeyPress);
-                return () => window.removeEventListener('keydown', handleKeyPress);
-            }, [movePlayer]);
-
-            const handleCellClick = (x, y) => {
-                if (gameWon || gameOver || !gameStarted) return;
-                
-                const dx = x - playerPos.x;
-                const dy = y - playerPos.y;
-                
-                if (Math.abs(dx) + Math.abs(dy) === 1) {
-                    movePlayer(dx, dy);
                 }
             };
 
-            const resetGame = () => {
-                setShowSettings(true);
-                setGameStarted(false);
-                setGameWon(false);
-                setGameOver(false);
-                setTimer(0);
-                setScore(0);
-                setLives(3);
-                if (powerUpTimerRef.current) clearTimeout(powerUpTimerRef.current);
-            };
+            const isCardFlipped = (card) =>
+                card.isMatched || !!flippedCards.find(c => c.id === card.id);
 
-            const formatTime = (seconds) => {
-                const mins = Math.floor(seconds / 60);
-                const secs = seconds % 60;
-                return `${mins}:${secs.toString().padStart(2, '0')}`;
-            };
+            const formatTime = (s) =>
+                `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`;
 
             if (showSettings) {
                 return (
-                    <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 flex items-center justify-center p-4">
-                        <div className="bg-white rounded-2xl shadow-2xl p-6 sm:p-8 max-w-md w-full border border-purple-200">
-                            <div className="text-center mb-6">
-                                <h1 className="text-3xl sm:text-5xl font-bold bg-gradient-to-r from-purple-600 to-pink-500 bg-clip-text text-transparent mb-2">
-                                    PAC-ARSHIYA
-                                </h1>
-                                <p className="text-sm sm:text-base text-gray-600">Collect letters, avoid ghosts!</p>
+                    <div style={{
+                        minHeight: '100vh',
+                        background: 'linear-gradient(135deg, #fdf4f5 0%, #fce7ec 50%, #f5e6f5 100%)',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        padding: '16px'
+                    }}>
+                        <div style={{
+                            background: '#fff',
+                            borderRadius: '24px',
+                            boxShadow: '0 20px 60px rgba(200,60,100,0.12)',
+                            padding: window.innerWidth < 640 ? '32px 24px' : '48px',
+                            maxWidth: '480px', width: '100%',
+                            border: '1px solid #fce0e8'
+                        }}>
+                            <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+                                <div style={{ color: '#e05580', marginBottom: '8px' }}>
+                                    <HeartIcon size={window.innerWidth < 640 ? 28 : 36} />
+                                </div>
+                                <h1 style={{
+                                    fontFamily: 'Playfair Display, serif',
+                                    fontSize: window.innerWidth < 640 ? '32px' : '42px',
+                                    fontWeight: '900',
+                                    color: '#2a1a2e', margin: '0 0 8px',
+                                    letterSpacing: '-1px'
+                                }}>Memory Match</h1>
+                                <p style={{ color: '#a07090', fontSize: window.innerWidth < 640 ? '13px' : '15px', margin: 0 }}>
+                                    Match cards to discover special moments
+                                </p>
                             </div>
 
-                            <div className="space-y-6">
-                                <div>
-                                    <label className="block text-sm sm:text-lg font-semibold text-purple-700 mb-3">Difficulty Level:</label>
-                                    <div className="space-y-2">
-                                        {['easy', 'medium', 'hard'].map(level => (
-                                            <button
-                                                key={level}
-                                                onClick={() => setDifficulty(level)}
-                                                className={`w-full p-3 rounded-lg text-sm sm:text-base font-semibold transition ${
-                                                    difficulty === level
-                                                        ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white'
-                                                        : 'bg-purple-50 text-purple-700 hover:bg-purple-100'
-                                                }`}
-                                            >
-                                                {level.charAt(0).toUpperCase() + level.slice(1)} 
-                                                {level === 'easy' && ' (2 Ghosts)'}
-                                                {level === 'medium' && ' (3 Ghosts)'}
-                                                {level === 'hard' && ' (4 Ghosts)'}
-                                            </button>
-                                        ))}
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm sm:text-lg font-semibold text-purple-700 mb-3">Game Mode:</label>
-                                    <div className="space-y-2">
-                                        <button
-                                            onClick={() => setIsTimerMode(false)}
-                                            className={`w-full p-3 rounded-lg text-sm sm:text-base font-semibold transition ${
-                                                !isTimerMode
-                                                    ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white'
-                                                    : 'bg-purple-50 text-purple-700 hover:bg-purple-100'
-                                            }`}
-                                        >
-                                            Relaxed Mode
+                            <div style={{ marginBottom: '24px' }}>
+                                <label style={{
+                                    display: 'block', fontWeight: '600',
+                                    color: '#2a1a2e', marginBottom: '12px', fontSize: '13px',
+                                    textTransform: 'uppercase', letterSpacing: '0.5px'
+                                }}>Grid Size</label>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                                    {GRID_OPTIONS.map(opt => (
+                                        <button key={opt.value}
+                                            onClick={() => setGridSize(opt.value)}
+                                            style={{
+                                                padding: window.innerWidth < 640 ? '10px' : '12px',
+                                                borderRadius: '12px',
+                                                border: gridSize === opt.value ? '2px solid #e05580' : '2px solid #f5e0e8',
+                                                background: gridSize === opt.value ? '#e05580' : '#fff',
+                                                color: gridSize === opt.value ? '#fff' : '#7a4060',
+                                                fontWeight: '600', cursor: 'pointer',
+                                                fontFamily: 'DM Sans, sans-serif',
+                                                fontSize: window.innerWidth < 640 ? '12px' : '14px',
+                                                transition: 'all 0.2s'
+                                            }}>
+                                            {opt.label} · {opt.pairs * 2} cards
                                         </button>
-                                        <button
-                                            onClick={() => setIsTimerMode(true)}
-                                            className={`w-full p-3 rounded-lg text-sm sm:text-base font-semibold transition ${
-                                                isTimerMode
-                                                    ? 'bg-gradient-to-r from-purple-600 to-pink-500 text-white'
-                                                    : 'bg-purple-50 text-purple-700 hover:bg-purple-100'
-                                            }`}
-                                        >
-                                            <ClockIcon /> Timed Challenge
-                                        </button>
-                                    </div>
+                                    ))}
                                 </div>
-
-                                <button
-                                    onClick={startGame}
-                                    className="w-full bg-gradient-to-r from-purple-600 to-pink-500 text-white p-3 sm:p-4 rounded-lg font-bold text-lg sm:text-xl hover:from-purple-700 hover:to-pink-600 transition shadow-lg"
-                                >
-                                    START GAME!
-                                </button>
                             </div>
 
-                            <div className="mt-6 p-4 bg-purple-50 rounded-lg border border-purple-200">
-                                <h3 className="font-bold text-purple-700 mb-2 text-sm">How to Play:</h3>
-                                <ul className="text-xs sm:text-sm space-y-1 text-gray-700">
-                                    <li>🟡 You are Pac-Arshiya!</li>
-                                    <li>👻 Avoid the ghosts!</li>
-                                    <li>⭐ Collect all 7 letters</li>
-                                    <li>⚡ Grab power-ups to eat ghosts!</li>
-                                    <li>❤️ You have 3 lives</li>
-                                </ul>
+                            <div style={{ marginBottom: '28px' }}>
+                                <label style={{
+                                    display: 'block', fontWeight: '600',
+                                    color: '#2a1a2e', marginBottom: '12px', fontSize: '13px',
+                                    textTransform: 'uppercase', letterSpacing: '0.5px'
+                                }}>Mode</label>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                                    {[
+                                        { label: '🌸 Relaxed', value: false },
+                                        { label: '⏱ Timed', value: true }
+                                    ].map(m => (
+                                        <button key={String(m.value)}
+                                            onClick={() => setIsTimerMode(m.value)}
+                                            style={{
+                                                padding: window.innerWidth < 640 ? '10px' : '12px',
+                                                borderRadius: '12px',
+                                                border: isTimerMode === m.value ? '2px solid #e05580' : '2px solid #f5e0e8',
+                                                background: isTimerMode === m.value ? '#e05580' : '#fff',
+                                                color: isTimerMode === m.value ? '#fff' : '#7a4060',
+                                                fontWeight: '600', cursor: 'pointer',
+                                                fontFamily: 'DM Sans, sans-serif',
+                                                fontSize: window.innerWidth < 640 ? '12px' : '14px',
+                                                transition: 'all 0.2s'
+                                            }}>
+                                            {m.label}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <button onClick={startGame} style={{
+                                width: '100%',
+                                background: 'linear-gradient(135deg, #e05580, #c040a0)',
+                                color: '#fff', border: 'none',
+                                padding: window.innerWidth < 640 ? '14px' : '16px',
+                                borderRadius: '14px',
+                                fontFamily: 'Playfair Display, serif',
+                                fontSize: window.innerWidth < 640 ? '18px' : '20px',
+                                fontWeight: '700',
+                                cursor: 'pointer', letterSpacing: '0.5px',
+                                boxShadow: '0 6px 20px rgba(224,85,128,0.35)',
+                                transition: 'all 0.2s'
+                            }}>
+                                Start Game ✨
+                            </button>
+
+                            <div style={{
+                                marginTop: '20px',
+                                background: '#fdf4f5', borderRadius: '12px',
+                                padding: '14px', border: '1px solid #fce0e8'
+                            }}>
+                                <p style={{ margin: '0 0 8px', fontWeight: '600', color: '#2a1a2e', fontSize: '12px' }}>
+                                    How to play
+                                </p>
+                                {['Click/tap any card to flip', 'Find its matching pair', 'Each match reveals info!', 'Match all pairs to win 🏆'].map((t, i) => (
+                                    <p key={i} style={{ margin: '4px 0', color: '#7a5060', fontSize: '12px' }}>
+                                        {['🎴','🔍','💜','🏆'][i]} {t}
+                                    </p>
+                                ))}
                             </div>
                         </div>
                     </div>
                 );
             }
 
+            const config = getGridConfig();
+            const totalPairs = config.pairs;
+            const foundCount = matchedPairs.length;
+            const isMobile = window.innerWidth < 768;
+
             return (
-                <div className="min-h-screen bg-gradient-to-br from-purple-900 via-blue-900 to-black p-2 sm:p-4">
-                    <div className="max-w-5xl mx-auto">
-                        <div className="bg-gradient-to-r from-purple-800 to-blue-800 rounded-xl shadow-xl p-2 sm:p-4 mb-2 sm:mb-4 border-2 sm:border-4 border-yellow-400">
-                            <div className="flex flex-wrap justify-between items-center gap-2">
-                                <h1 className="text-lg sm:text-3xl font-bold text-yellow-400" style={{textShadow: '2px 2px 4px rgba(0,0,0,0.5)'}}>
-                                    PAC-ARSHIYA
-                                </h1>
-                                
-                                <div className="flex items-center gap-2 flex-wrap text-xs sm:text-base">
-                                    <div className="flex items-center gap-1 bg-purple-900 px-2 sm:px-4 py-1 sm:py-2 rounded-lg border border-yellow-400">
-                                        <span className="text-yellow-300 font-bold">Score:</span>
-                                        <span className="font-bold text-yellow-400">{score}</span>
+                <div style={{
+                    minHeight: '100vh',
+                    background: 'linear-gradient(135deg, #fdf4f5 0%, #fce7ec 60%, #f5e6f5 100%)',
+                    padding: window.innerWidth < 640 ? '12px' : '16px'
+                }}>
+                    {matchToast && (
+                        <div className="match-toast" style={{
+                            position: 'fixed', top: '16px', left: '50%',
+                            transform: 'translateX(-50%)',
+                            background: 'linear-gradient(135deg, #e05580, #c040a0)',
+                            color: '#fff',
+                            padding: window.innerWidth < 640 ? '12px 16px' : '16px 24px',
+                            borderRadius: '18px', zIndex: 100,
+                            boxShadow: '0 12px 40px rgba(200,60,120,0.45)',
+                            display: 'flex', alignItems: 'flex-start', gap: '10px',
+                            maxWidth: window.innerWidth < 640 ? 'calc(100vw - 32px)' : '420px',
+                            width: 'calc(100vw - 40px)'
+                        }}>
+                            <div style={{
+                                background: 'rgba(255,255,255,0.25)',
+                                borderRadius: '50%', padding: '6px',
+                                flexShrink: 0, marginTop: '2px'
+                            }}>
+                                <CheckIcon size={12} />
+                            </div>
+                            <div>
+                                <div style={{ fontWeight: '700', fontSize: window.innerWidth < 640 ? '13px' : '15px', marginBottom: '4px' }}>
+                                    ✨ {matchToast.message}
+                                </div>
+                                <div style={{ fontSize: window.innerWidth < 640 ? '11px' : '13px', opacity: 0.92, lineHeight: '1.5', fontWeight: '400' }}>
+                                    {matchToast.association}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    <div style={{ maxWidth: '1280px', margin: '0 auto' }}>
+                        <div style={{
+                            background: '#fff', borderRadius: '18px',
+                            padding: window.innerWidth < 640 ? '12px 16px' : '14px 24px',
+                            marginBottom: '12px',
+                            boxShadow: '0 4px 20px rgba(200,60,100,0.08)',
+                            display: 'flex', justifyContent: 'space-between',
+                            alignItems: 'center', flexWrap: 'wrap', gap: '10px',
+                            border: '1px solid #fce0e8'
+                        }}>
+                            <h1 style={{
+                                fontFamily: 'Playfair Display, serif',
+                                fontSize: window.innerWidth < 640 ? '20px' : '26px',
+                                fontWeight: '900',
+                                color: '#2a1a2e', margin: 0,
+                                display: 'flex', alignItems: 'center', gap: '6px'
+                            }}>
+                                <span style={{ color: '#e05580' }}><HeartIcon size={window.innerWidth < 640 ? 18 : 22} /></span>
+                                Memory Match
+                            </h1>
+                            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                                {[
+                                    { label: 'Moves', value: moves, bg: '#fce7ec', color: '#c03060' },
+                                    { label: 'Found', value: `${foundCount}/${totalPairs}`, bg: '#f0e8ff', color: '#8030b0' },
+                                    ...(isTimerMode ? [{ label: 'Time', value: formatTime(timer), bg: '#e8f4ff', color: '#3060c0', icon: <ClockIcon size={14} /> }] : [])
+                                ].map(stat => (
+                                    <div key={stat.label} style={{
+                                        background: stat.bg, borderRadius: '10px',
+                                        padding: window.innerWidth < 640 ? '6px 12px' : '8px 16px',
+                                        display: 'flex',
+                                        alignItems: 'center', gap: '4px'
+                                    }}>
+                                        {stat.icon}
+                                        <span style={{ fontWeight: '700', color: stat.color, fontSize: window.innerWidth < 640 ? '12px' : '14px' }}>
+                                            {stat.label}: {stat.value}
+                                        </span>
                                     </div>
-                                    
-                                    <div className="flex items-center gap-1 bg-purple-900 px-2 sm:px-4 py-1 sm:py-2 rounded-lg border border-red-500">
-                                        <span className="font-bold text-red-400">{'❤️'.repeat(lives)}</span>
-                                    </div>
-                                    
-                                    {isTimerMode && (
-                                        <div className="flex items-center gap-1 bg-purple-900 px-2 sm:px-4 py-1 sm:py-2 rounded-lg border border-blue-400">
-                                            <ClockIcon />
-                                            <span className="font-bold text-blue-300">{formatTime(timer)}</span>
-                                        </div>
-                                    )}
-                                    
-                                    <div className="flex items-center gap-1 bg-purple-900 px-2 sm:px-4 py-1 sm:py-2 rounded-lg border border-green-400">
-                                        <StarIcon />
-                                        <span className="font-bold text-green-300">{collectedItems.length}/{letters.length}</span>
-                                    </div>
+                                ))}
+                                <button onClick={initializeGame} style={{
+                                    background: '#fff3e8', border: '1px solid #f5d0b0',
+                                    color: '#c06020', borderRadius: '10px',
+                                    padding: window.innerWidth < 640 ? '6px 12px' : '8px 14px',
+                                    cursor: 'pointer',
+                                    display: 'flex', alignItems: 'center', gap: '4px',
+                                    fontWeight: '600', fontSize: window.innerWidth < 640 ? '12px' : '13px',
+                                    fontFamily: 'DM Sans, sans-serif'
+                                }}>
+                                    <RefreshIcon size={12}/> Shuffle
+                                </button>
+                                <button onClick={() => setShowSettings(true)} style={{
+                                    background: '#f0e8ff', border: '1px solid #d0b0f0',
+                                    color: '#8030b0', borderRadius: '10px',
+                                    padding: window.innerWidth < 640 ? '6px 12px' : '8px 14px',
+                                    cursor: 'pointer',
+                                    fontWeight: '600', fontSize: window.innerWidth < 640 ? '12px' : '13px',
+                                    fontFamily: 'DM Sans, sans-serif'
+                                }}>
+                                    Menu
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="main-layout" style={{
+                            display: 'grid',
+                            gridTemplateColumns: isMobile ? '1fr' : '1fr 220px',
+                            gap: '12px',
+                            alignItems: 'start'
+                        }}>
+                            <div style={{
+                                background: '#fff',
+                                borderRadius: '18px',
+                                padding: window.innerWidth < 640 ? '12px' : '20px',
+                                boxShadow: '0 4px 20px rgba(200,60,100,0.08)',
+                                border: '1px solid #fce0e8'
+                            }}>
+                                <div style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: `repeat(${config.cols}, 1fr)`,
+                                    gap: window.innerWidth < 640 ? (config.cols === 6 ? '4px' : '6px') : (config.cols === 6 ? '8px' : '10px')
+                                }}>
+                                    {cards.map(card => {
+                                        const flipped = isCardFlipped(card);
+                                        return (
+                                            <div key={card.id}
+                                                className="grid-card"
+                                                onClick={() => handleCardClick(card)}
+                                                style={{
+                                                    aspectRatio: '1',
+                                                    cursor: card.isMatched ? 'default' : 'pointer',
+                                                    perspective: '1000px'
+                                                }}>
+                                                <div
+                                                    className={`card-flip ${flipped ? 'flipped' : ''}`}
+                                                    style={{ position: 'relative', width: '100%', height: '100%' }}
+                                                >
+                                                    <div className="card-face card-front" style={{
+                                                        position: 'absolute', inset: 0,
+                                                        background: 'linear-gradient(135deg, #e05580, #c040a0)',
+                                                        borderRadius: '10px',
+                                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                        boxShadow: '0 4px 12px rgba(200,60,100,0.2)',
+                                                        color: 'rgba(255,255,255,0.6)'
+                                                    }}>
+                                                        <HeartIcon size={window.innerWidth < 640 ? (config.cols === 6 ? 16 : 20) : (config.cols === 6 ? 20 : 28)} />
+                                                    </div>
+                                                    <div className="card-face card-back" style={{
+                                                        position: 'absolute', inset: 0,
+                                                        borderRadius: '10px', overflow: 'hidden',
+                                                        boxShadow: card.isMatched
+                                                            ? '0 0 0 3px #e05580, 0 4px 16px rgba(200,60,100,0.3)'
+                                                            : '0 4px 12px rgba(0,0,0,0.1)'
+                                                    }}>
+                                                        <img
+                                                            src={card.image}
+                                                            alt={card.message}
+                                                            style={{
+                                                                width: '100%', height: '100%',
+                                                                objectFit: 'cover'
+                                                            }}
+                                                        />
+                                                        {card.isMatched && (
+                                                            <div style={{
+                                                                position: 'absolute', inset: 0,
+                                                                background: 'rgba(224,85,128,0.15)',
+                                                                display: 'flex', alignItems: 'flex-end',
+                                                                padding: '4px'
+                                                            }}>
+                                                                <div style={{
+                                                                    background: 'rgba(224,85,128,0.85)',
+                                                                    color: '#fff', borderRadius: '5px',
+                                                                    padding: '2px 5px', fontSize: '9px',
+                                                                    fontWeight: '600', backdropFilter: 'blur(4px)'
+                                                                }}>✓</div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                             </div>
 
-                            {isPoweredUp && (
-                                <div className="mt-2 text-center">
-                                    <div className="inline-block bg-yellow-400 text-purple-900 px-3 sm:px-6 py-1 sm:py-2 rounded-full text-xs sm:text-base font-bold animate-pulse">
-                                        <ZapIcon /> POWER MODE!
+                            {!isMobile && (
+                                <div style={{
+                                    background: '#fff',
+                                    borderRadius: '18px',
+                                    padding: '16px',
+                                    boxShadow: '0 4px 20px rgba(200,60,100,0.08)',
+                                    border: '1px solid #fce0e8',
+                                    position: 'sticky', top: '16px'
+                                }}>
+                                    <div style={{
+                                        display: 'flex', alignItems: 'center',
+                                        justifyContent: 'space-between', marginBottom: '12px'
+                                    }}>
+                                        <h2 style={{
+                                            fontFamily: 'Playfair Display, serif',
+                                            fontSize: '16px', fontWeight: '700',
+                                            color: '#2a1a2e', margin: 0
+                                        }}>Found</h2>
+                                        <span style={{
+                                            background: '#fce7ec', color: '#c03060',
+                                            borderRadius: '20px', padding: '2px 10px',
+                                            fontSize: '12px', fontWeight: '700'
+                                        }}>{foundCount}/{totalPairs}</span>
+                                    </div>
+
+                                    <div style={{
+                                        height: '5px', background: '#fce0e8',
+                                        borderRadius: '3px', marginBottom: '14px', overflow: 'hidden'
+                                    }}>
+                                        <div style={{
+                                            height: '100%',
+                                            width: `${(foundCount / totalPairs) * 100}%`,
+                                            background: 'linear-gradient(90deg, #e05580, #c040a0)',
+                                            borderRadius: '3px',
+                                            transition: 'width 0.5s ease'
+                                        }} />
+                                    </div>
+
+                                    <div className="found-scroll" style={{
+                                        maxHeight: 'calc(100vh - 200px)',
+                                        overflowY: 'auto',
+                                        display: 'flex', flexDirection: 'column', gap: '8px'
+                                    }}>
+                                        {foundCount === 0 && (
+                                            <div style={{
+                                                textAlign: 'center', padding: '24px 8px',
+                                                color: '#c0a0b0', fontSize: '13px'
+                                            }}>
+                                                <div style={{ fontSize: '28px', marginBottom: '6px' }}>🎴</div>
+                                                Find your first match!
+                                            </div>
+                                        )}
+                                        {matchedPairs.map((pair, i) => (
+                                            <div key={i} className="found-item" style={{
+                                                display: 'flex', alignItems: 'center', gap: '10px',
+                                                background: '#fdf4f5', borderRadius: '10px',
+                                                padding: '8px', border: '1px solid #fce0e8'
+                                            }}>
+                                                <div style={{
+                                                    width: '44px', height: '44px',
+                                                    borderRadius: '8px', overflow: 'hidden', flexShrink: 0,
+                                                    boxShadow: '0 2px 8px rgba(200,60,100,0.15)'
+                                                }}>
+                                                    <img
+                                                        src={pair.image}
+                                                        alt={pair.message}
+                                                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                                    />
+                                                </div>
+                                                <div>
+                                                    <div style={{
+                                                        fontWeight: '600', color: '#2a1a2e',
+                                                        fontSize: '13px', lineHeight: '1.2'
+                                                    }}>{pair.message}</div>
+                                                    <div style={{
+                                                        fontSize: '10px', color: '#c080a0',
+                                                        marginTop: '2px', display: 'flex',
+                                                        alignItems: 'center', gap: '3px'
+                                                    }}>
+                                                        <CheckIcon size={10} /> #{i + 1}
+                                                    </div>
+                                                    <div style={{
+                                                        fontSize: '11px', color: '#906070',
+                                                        marginTop: '4px', lineHeight: '1.4',
+                                                        fontStyle: 'italic'
+                                                    }}>
+                                                        {pair.association}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                        <div ref={foundEndRef} />
                                     </div>
                                 </div>
                             )}
-
-                            <div className="mt-2 flex flex-wrap gap-1 sm:gap-2 justify-center">
-                                {letters.map((letter, idx) => (
-                                    <div
-                                        key={idx}
-                                        className={`w-6 h-6 sm:w-10 sm:h-10 rounded-lg flex items-center justify-center font-bold text-xs sm:text-lg transition border ${
-                                            collectedItems.includes(idx)
-                                                ? 'bg-green-400 text-white border-green-600'
-                                                : 'bg-gray-700 text-gray-400 border-gray-600'
-                                        }`}
-                                    >
-                                        {letter}
-                                    </div>
-                                ))}
-                            </div>
                         </div>
-
-                        <div className="bg-black rounded-xl shadow-xl p-2 sm:p-4 mb-2 sm:mb-4 border-2 sm:border-4 border-yellow-400">
-                            <div className="flex justify-center overflow-auto">
-                                <div className="inline-block" style={{backgroundColor: '#000'}}>
-                                    {maze.map((row, y) => (
-                                        <div key={y} className="flex">
-                                            {row.map((cell, x) => {
-                                                const isPlayer = playerPos.x === x && playerPos.y === y;
-                                                const ghost = ghosts.find(g => g.x === x && g.y === y);
-                                                const collectible = collectibles.find(c => c.x === x && c.y === y && !collectedItems.includes(c.id));
-                                                const powerUp = powerUps.find(p => p.x === x && p.y === y && !activePowerUps.includes(p.id));
-                                                
-                                                return (
-                                                    <div
-                                                        key={x}
-                                                        onClick={() => handleCellClick(x, y)}
-                                                        className={`maze-cell w-5 h-5 sm:w-7 sm:h-7 cursor-pointer transition flex items-center justify-center text-xs ${
-                                                            cell === 1 ? 'bg-blue-900' : 'bg-black'
-                                                        }`}
-                                                        style={{border: cell === 1 ? '1px solid #1e3a8a' : 'none'}}
-                                                    >
-                                                        {isPlayer && <span className="text-base sm:text-2xl">🟡</span>}
-                                                        {ghost && <span className="text-base sm:text-2xl" style={{filter: isPoweredUp ? 'brightness(0.5)' : 'none'}}>👻</span>}
-                                                        {collectible && <span className="font-bold text-yellow-300 text-xs">{collectible.letter}</span>}
-                                                        {powerUp && <span className="text-sm sm:text-lg">⚡</span>}
-                                                        {!isPlayer && !ghost && !collectible && !powerUp && cell === 0 && <span className="text-yellow-600" style={{fontSize: '0.5rem'}}>·</span>}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-
-                            <div className="mt-2 sm:mt-4 text-center text-xs sm:text-sm text-yellow-200">
-                                Arrow Keys ⬆️⬇️⬅️➡️ or Tap adjacent cells
-                            </div>
-                        </div>
-
-                        <div className="flex gap-2 justify-center flex-wrap">
-                            <button
-                                onClick={() => {
-                                    generateMaze(mazeSize);
-                                    setLives(3);
-                                    setScore(0);
-                                    setTimer(0);
-                                }}
-                                className="bg-orange-600 hover:bg-orange-700 text-white px-3 sm:px-6 py-2 sm:py-3 rounded-lg text-xs sm:text-base font-semibold transition flex items-center gap-1 sm:gap-2 border border-yellow-400"
-                            >
-                                <RefreshIcon />
-                                <span className="hidden sm:inline">New Maze</span>
-                                <span className="sm:hidden">New</span>
-                            </button>
-                            <button
-                                onClick={resetGame}
-                                className="bg-purple-700 hover:bg-purple-600 text-yellow-300 px-3 sm:px-6 py-2 sm:py-3 rounded-lg text-xs sm:text-base font-semibold transition flex items-center gap-1 sm:gap-2 border border-yellow-400"
-                            >
-                                <SettingsIcon />
-                                Menu
-                            </button>
-                        </div>
-
-                        {gameWon && (
-                            <div className="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center p-4 z-50">
-                                <div className="bg-gradient-to-br from-yellow-400 to-orange-500 rounded-xl p-6 sm:p-8 max-w-2xl w-full text-center border-2 sm:border-4 border-yellow-600">
-                                    <TrophyIcon />
-                                    <h2 className="text-2xl sm:text-4xl font-bold text-purple-900 mb-2">
-                                        🎉 WINNER! 🎉
-                                    </h2>
-                                    <p className="text-base sm:text-xl text-purple-800 mb-2">
-                                        You collected all letters!
-                                    </p>
-                                    <p className="text-xl sm:text-2xl font-bold text-purple-900 mb-4">
-                                        Final Score: {score}
-                                    </p>
-                                    {isTimerMode && (
-                                        <p className="text-sm sm:text-lg text-purple-800 font-semibold mb-6">
-                                            ⏱️ Time: {formatTime(timer)}
-                                        </p>
-                                    )}
-                                    
-                                    <div className="flex gap-3 justify-center flex-wrap">
-                                        <button
-                                            onClick={() => {
-                                                setGameWon(false);
-                                                startGame();
-                                            }}
-                                            className="bg-purple-900 hover:bg-purple-800 text-yellow-300 px-4 sm:px-8 py-2 sm:py-3 rounded-lg text-sm sm:text-lg font-bold transition border-2 border-purple-900"
-                                        >
-                                            Play Again
-                                        </button>
-                                        <button
-                                            onClick={resetGame}
-                                            className="bg-purple-700 hover:bg-purple-600 text-yellow-300 px-4 sm:px-8 py-2 sm:py-3 rounded-lg text-sm sm:text-base font-semibold transition border-2 border-purple-900"
-                                        >
-                                            Menu
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {gameOver && (
-                            <div className="fixed inset-0 bg-black bg-opacity-80 flex items-center justify-center p-4 z-50">
-                                <div className="bg-gradient-to-br from-red-600 to-purple-800 rounded-xl p-6 sm:p-8 max-w-md w-full text-center border-2 sm:border-4 border-red-400">
-                                    <div className="text-4xl sm:text-6xl mb-4">👻</div>
-                                    <h2 className="text-2xl sm:text-4xl font-bold text-white mb-2">
-                                        GAME OVER
-                                    </h2>
-                                    <p className="text-base sm:text-xl text-red-200 mb-4">
-                                        The ghosts got you!
-                                    </p>
-                                    <p className="text-xl sm:text-2xl font-bold text-white mb-6">
-                                        Final Score: {score}
-                                    </p>
-                                    
-                                    <div className="flex gap-3 justify-center flex-wrap">
-                                        <button
-                                            onClick={() => {
-                                                setGameOver(false);
-                                                startGame();
-                                            }}
-                                            className="bg-yellow-400 hover:bg-yellow-300 text-purple-900 px-4 sm:px-8 py-2 sm:py-3 rounded-lg text-sm sm:text-lg font-bold transition"
-                                        >
-                                            Try Again
-                                        </button>
-                                        <button
-                                            onClick={resetGame}
-                                            className="bg-purple-700 hover:bg-purple-600 text-white px-4 sm:px-8 py-2 sm:py-3 rounded-lg text-sm sm:text-base font-semibold transition"
-                                        >
-                                            Menu
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
                     </div>
+
+                    {gameWon && (
+                        <div style={{
+                            position: 'fixed', inset: 0,
+                            background: 'rgba(42,26,46,0.6)',
+                            backdropFilter: 'blur(6px)',
+                            display: 'flex', alignItems: 'center',
+                            justifyContent: 'center', padding: '20px', zIndex: 200
+                        }}>
+                            <div className="win-card" style={{
+                                background: '#fff', borderRadius: '24px',
+                                padding: window.innerWidth < 640 ? '32px 24px' : '40px',
+                                maxWidth: '420px', width: '100%',
+                                textAlign: 'center',
+                                boxShadow: '0 30px 80px rgba(200,60,100,0.25)'
+                            }}>
+                                <div style={{ color: '#e05580', marginBottom: '12px' }}>
+                                    <TrophyIcon />
+                                </div>
+                                <h2 style={{
+                                    fontFamily: 'Playfair Display, serif',
+                                    fontSize: window.innerWidth < 640 ? '28px' : '36px',
+                                    fontWeight: '900',
+                                    color: '#2a1a2e', margin: '0 0 6px'
+                                }}>Amazing! 🎉</h2>
+                                <p style={{ color: '#7a4060', margin: '0 0 20px', fontSize: window.innerWidth < 640 ? '14px' : '16px' }}>
+                                    You found all {totalPairs} pairs!
+                                </p>
+                                <div style={{
+                                    background: '#fdf4f5', borderRadius: '14px',
+                                    padding: '14px', marginBottom: '20px',
+                                    border: '1px solid #fce0e8',
+                                    display: 'flex', justifyContent: 'center', gap: '24px'
+                                }}>
+                                    <div>
+                                        <div style={{ fontSize: '24px', fontWeight: '900', color: '#e05580', fontFamily: 'Playfair Display, serif' }}>{moves}</div>
+                                        <div style={{ fontSize: '11px', color: '#a07090', fontWeight: '600' }}>Moves</div>
+                                    </div>
+                                    {isTimerMode && (
+                                        <div>
+                                            <div style={{ fontSize: '24px', fontWeight: '900', color: '#e05580', fontFamily: 'Playfair Display, serif' }}>{formatTime(timer)}</div>
+                                            <div style={{ fontSize: '11px', color: '#a07090', fontWeight: '600' }}>Time</div>
+                                        </div>
+                                    )}
+                                </div>
+                                <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap' }}>
+                                    <button onClick={startGame} style={{
+                                        background: 'linear-gradient(135deg, #e05580, #c040a0)',
+                                        color: '#fff', border: 'none',
+                                        padding: window.innerWidth < 640 ? '12px 24px' : '14px 28px',
+                                        borderRadius: '12px',
+                                        fontFamily: 'Playfair Display, serif',
+                                        fontSize: window.innerWidth < 640 ? '15px' : '17px',
+                                        fontWeight: '700',
+                                        cursor: 'pointer',
+                                        boxShadow: '0 6px 20px rgba(224,85,128,0.35)'
+                                    }}>Play Again</button>
+                                    <button onClick={() => setShowSettings(true)} style={{
+                                        background: '#f5e8f5',
+                                        color: '#8030b0', border: '1px solid #e0c0f0',
+                                        padding: window.innerWidth < 640 ? '12px 20px' : '14px 24px',
+                                        borderRadius: '12px',
+                                        fontFamily: 'DM Sans, sans-serif',
+                                        fontSize: window.innerWidth < 640 ? '14px' : '15px',
+                                        fontWeight: '600',
+                                        cursor: 'pointer'
+                                    }}>Menu</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             );
         };
 
-        ReactDOM.render(<PacManGame />, document.getElementById('root'));
+        ReactDOM.render(<MemoryMatch />, document.getElementById('root'));
     </script>
 </body>
 </html>
